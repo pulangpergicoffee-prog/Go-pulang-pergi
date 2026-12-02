@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101713">
+<title>Go Pulper - Pulang Pergi Coffee</title>
+<style>
+:root {
+  --bg:#101713;
+  --panel:#1a251e;
+  --green:#315b3e;
+  --sage:#a8c5a9;
+  --text:#f2f5ef;
+  --muted:#9ca99e;
+  --line:#344438;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;padding:20px 15px 40px;
+}
+main{max-width:700px;margin:auto}
+header{margin:10px 0 25px}
+.logo{font-size:27px;font-weight:900;letter-spacing:2px}
+.sub{color:var(--sage);font-size:11px;letter-spacing:2px;margin-top:5px}
+h2{font-size:15px;margin:22px 0 12px}
+.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:15px;padding:15px;margin-bottom:13px;
+}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}
+input,select{
+  width:100%;padding:12px;border-radius:9px;
+  border:1px solid var(--line);background:#101913;
+  color:var(--text);font-size:14px;min-width:0;
+}
+input:focus,select:focus{outline:1px solid var(--sage)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.costrow{
+  display:grid;grid-template-columns:minmax(0,1fr) 105px 35px;
+  gap:7px;margin:9px 0;align-items:center;
+}
+.costrow.fee{grid-template-columns:minmax(0,1fr) 85px 100px 35px}
+.costrow input{padding:10px}
+.remove{
+  background:#492c2c;color:#ffd0d0;border:0;
+  border-radius:8px;height:38px;font-size:18px;
+}
+button{
+  border:0;border-radius:9px;padding:12px 15px;
+  font-weight:bold;cursor:pointer;
+}
+.add{background:#263c2c;color:var(--sage);width:100%;margin-top:8px}
+.primary{background:var(--sage);color:#102015;width:100%;margin-top:12px}
+.secondary{background:#26352b;color:var(--text);width:100%;margin-top:8px}
+.result{background:#203528;border:1px solid #45644b}
+.big{font-size:28px;font-weight:800;color:var(--sage);margin:8px 0}
+.metric{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.metric:last-child{border:0}
+.muted{color:var(--muted)}
+.small{font-size:11px;color:var(--muted);line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px}
+@media(max-width:430px){
+ .costrow{grid-template-columns:minmax(0,1fr) 90px 32px}
+ .costrow.fee{grid-template-columns:minmax(0,1fr) 65px 85px 32px}
+ .costrow input{font-size:12px;padding:9px 6px}
+}
+@media print{
+ body{background:white;color:#111;padding:10px}
+ .card{background:white;color:#111;border:1px solid #ccc}
+ input,select{background:white;color:#111;border:1px solid #ccc}
+ .add,.remove,.primary,.secondary{display:none}
+ .muted,.small,label,footer{color:#555}
+ .result{background:#f1f5f1}
+ .big{color:#245b32}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">GO PULPER</div>
+  <div class="sub">PULANG PERGI COFFEE · HPP CALCULATOR</div>
+</header>
+
+<section class="card">
+<h2>01 · Informasi Produk</h2>
+<label>Nama produk</label>
+<input id="product" placeholder="Contoh: Arabika Pangalengan">
+<div class="row">
+<div>
+<label>Gramasi (gram)</label>
+<input id="grams" type="number" value="200" min="1">
+</div>
+<div>
+<label>Jumlah produk</label>
+<input id="qty" type="number" value="1" min="1">
+</div>
+</div>
+<label>Harga jual per produk (Rp)</label>
+<input id="price" type="number" value="85000" min="0">
+</section>
+
+<section class="card">
+<h2>02 · Biaya Produksi (per produk)</h2>
+<div id="production"></div>
+<button class="add" onclick="addRow('production')">+ Tambah biaya produksi</button>
+</section>
+
+<section class="card">
+<h2>03 · Biaya Pesanan & Pengiriman (per produk)</h2>
+<div id="order"></div>
+<button class="add" onclick="addRow('order')">+ Tambah biaya pesanan</button>
+</section>
+
+<section class="card">
+<h2>04 · Potongan Marketplace</h2>
+<div id="fees"></div>
+<button class="add" onclick="addRow('fees')">+ Tambah potongan marketplace</button>
+<p class="small">Pilih nominal rupiah atau persentase dari harga jual.</p>
+</section>
+
+<section class="card result">
+<h2>05 · Hasil Perhitungan</h2>
+<div class="muted">HPP produksi per produk</div>
+<div class="big" id="hpp">Rp0</div>
+<div class="metric"><span>Biaya pesanan per produk</span><b id="orderTotal">Rp0</b></div>
+<div class="metric"><span>Potongan marketplace per produk</span><b id="feeTotal">Rp0</b></div>
+<div class="metric"><span>Total modal per produk</span><b id="modal">Rp0</b></div>
+<div class="metric"><span>Keuntungan bersih per produk</span><b id="profit">Rp0</b></div>
+<div class="metric"><span>Margin keuntungan</span><b id="margin">0%</b></div>
+<div class="metric"><span>Total keuntungan seluruh pesanan</span><b id="allProfit">Rp0</b></div>
+<div class="metric"><span>Total omzet</span><b id="revenue">Rp0</b></div>
+</section>
+
+<button class="primary" onclick="saveData()">Simpan data</button>
+<button class="secondary" onclick="exportData()">Backup data (JSON)</button>
+<button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button>
+<button class="secondary" onclick="resetData()">Reset kalkulator</button>
+
+<footer>GO PULPER · Built for Pulang Pergi Coffee<br>Prototype V1</footer>
+</main>
+
+<script>
+const defaults = {
+ production:[
+  ["Bahan baku kopi",0],
+  ["Biaya roasting",0],
+  ["Biaya packing produk",0],
+  ["Biaya operasional",0]
+ ],
+ order:[
+  ["Packing pengiriman",0]
+ ],
+ fees:[
+  ["Biaya admin marketplace","percent",0],
+  ["Biaya layanan","percent",0],
+  ["Biaya tambahan","nominal",0]
+ ]
+};
+
+const money = n => "Rp"+Math.round(n||0).toLocaleString("id-ID");
+const val = id => Math.max(0,Number(document.getElementById(id).value)||0);
+
+function makeRow(section,data){
+ const div=document.createElement("div");
+ div.className="costrow"+(section==="fees"?" fee":"");
+ if(section==="fees"){
+  div.innerHTML=`
+   <input placeholder="Nama potongan" value="${escapeAttr(data[0])}">
+   <select><option value="percent">%</option><option value="nominal">Rp</option></select>
+   <input type="number" min="0" placeholder="Nilai" value="${data[2]||0}">
+   <button class="remove" onclick="this.parentElement.remove();calculate()">×</button>`;
+  div.children[1].value=data[1]||"percent";
+ }else{
+  div.innerHTML=`
+   <input placeholder="Nama biaya" value="${escapeAttr(data[0])}">
+   <input type="number" min="0" placeholder="Rp" value="${data[1]||0}">
+   <button class="remove" onclick="this.parentElement.remove();calculate()">×</button>`;
+ }
+ div.querySelectorAll("input,select").forEach(el=>{
+  el.addEventListener("input",calculate);
+  el.addEventListener("change",calculate);
+ });
+ return div;
+}
+function escapeAttr(s){
+ return String(s||"").replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
+}
+function addRow(section,data=["Biaya baru",0]){
+ if(section==="fees") data=["Potongan baru","nominal",0];
+ document.getElementById(section).appendChild(makeRow(section,data));
+ calculate();
+}
+function readRows(section){
+ return [...document.getElementById(section).children].map(row=>{
+  const fields=row.querySelectorAll("input,select");
+  if(section==="fees") return [fields[0].value,fields[1].value,Math.max(0,Number(fields[2].value)||0)];
+  return [fields[0].value,Math.max(0,Number(fields[1].value)||0)];
+ });
+}
+function sum(section){
+ return readRows(section).reduce((total,r)=>total+(section==="fees"?(r[1]==="percent"?val("price")*r[2]/100:r[2]):r[1]),0);
+}
+function calculate(){
+ const production=sum("production");
+ const order=sum("order");
+ const fees=sum("fees");
+ const price=val("price");
+ const qty=val("qty");
+ const modal=production+order+fees;
+ const profit=price-modal;
+ const margin=price>0?profit/price*100:0;
+ document.getElementById("hpp").textContent=money(production);
+ document.getElementById("orderTotal").textContent=money(order);
+ document.getElementById("feeTotal").textContent=money(fees);
+ document.getElementById("modal").textContent=money(modal);
+ document.getElementById("profit").textContent=money(profit);
+ document.getElementById("margin").textContent=margin.toFixed(2)+"%";
+ document.getElementById("allProfit").textContent=money(profit*qty);
+ document.getElementById("revenue").textContent=money(price*qty);
+}
+function snapshot(){
+ return {
+  product:document.getElementById("product").value,
+  grams:val("grams"),qty:val("qty"),price:val("price"),
+  production:readRows("production"),order:readRows("order"),fees:readRows("fees")
+ };
+}
+function load(data){
+ if(!data)return;
+ document.getElementById("product").value=data.product||"";
+ document.getElementById("grams").value=data.grams||200;
+ document.getElementById("qty").value=data.qty||1;
+ document.getElementById("price").value=data.price||0;
+ ["production","order","fees"].forEach(section=>{
+  const container=document.getElementById(section);
+  container.innerHTML="";
+  (data[section]||defaults[section]).forEach(r=>container.appendChild(makeRow(section,r)));
+ });
+ calculate();
+}
+function saveData(){
+ try{
+  localStorage.setItem("goPulperData",JSON.stringify(snapshot()));
+  alert("Data Go Pulper berhasil disimpan di browser ini.");
+ }catch(e){alert("Tidak bisa menyimpan data pada browser ini.");}
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="go-pulper-backup.json";a.click();
+ URL.revokeObjectURL(url);
+}
+function resetData(){
+ if(!confirm("Reset semua input kalkulator?"))return;
+ load(defaults);
+ document.getElementById("product").value="";
+ document.getElementById("price").value=0;
+}
+document.querySelectorAll("#product,#grams,#qty,#price").forEach(el=>el.addEventListener("input",calculate));
+load(defaults);
+try{
+ const saved=localStorage.getItem("goPulperData");
+ if(saved)load(JSON.parse(saved));
+}catch(e){}
+</script>
+</body>
+</html>
